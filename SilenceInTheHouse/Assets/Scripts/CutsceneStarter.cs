@@ -1,28 +1,55 @@
-using UnityEngine;
 
+using UnityEngine;
+using System.Collections;
+
+[DefaultExecutionOrder(100)]
 public class CutsceneStarter : MonoBehaviour
 {
     [Header("Ссылка на кат-сцену")]
     public CutscenePlayer cutscenePlayer;
 
     [Header("Задержка перед запуском (секунды)")]
-    public float delay = 0f; // ИЗМЕНЕНО: 0 секунд, запускаем мгновенно!
+    public float delay = 0f;
+
+    private const string INTRO_KEY = "PlayIntroCutscene";
 
     void Start()
     {
-        if (cutscenePlayer != null)
+        if (cutscenePlayer == null)
         {
-            Invoke(nameof(StartCutscene), delay);
+            Debug.LogError("CutsceneStarter: Не назначен CutscenePlayer!");
+            return;
+        }
+
+        // Проверяем, было ли нажатие кнопки Играть.
+        bool shouldPlayIntro = PlayerPrefs.GetInt(INTRO_KEY, 0) == 1;
+
+        // Сразу сбрасываем флаг, чтобы повторная загрузка
+        // MainLevel после смерти не запускала вступление.
+        PlayerPrefs.SetInt(INTRO_KEY, 0);
+        PlayerPrefs.Save();
+
+        if (shouldPlayIntro)
+        {
+            Debug.Log("Первый запуск игры. Запускаем вступительную кат-сцену.");
+
+            if (delay > 0f)
+                StartCoroutine(StartIntroAfterDelay());
+            else
+                cutscenePlayer.PlayCutscene();
         }
         else
         {
-            Debug.LogError("CutsceneStarter: Не назначен CutscenePlayer!");
+            Debug.Log("Повторный запуск уровня. Пропускаем вступительную кат-сцену.");
+
+            cutscenePlayer.SkipIntro();
         }
     }
 
-    void StartCutscene()
+    IEnumerator StartIntroAfterDelay()
     {
-        Debug.Log("CutsceneStarter запускает кат-сцену...");
+        yield return new WaitForSecondsRealtime(delay);
+
         cutscenePlayer.PlayCutscene();
     }
 }

@@ -117,7 +117,7 @@ public class WardrobeHiding : MonoBehaviour
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
 
-                SetPrompt("E — выйти");
+                SetPrompt("E - exit");
                 HandleHiddenCamera();
 
                 if (Input.GetKeyDown(interactKey))
@@ -133,7 +133,7 @@ public class WardrobeHiding : MonoBehaviour
 
         if (nearest == this)
         {
-            SetPrompt("E — спрятаться");
+            SetPrompt("E - hide");
 
             if (Input.GetKeyDown(interactKey))
                 BeginEnter();
@@ -325,7 +325,7 @@ public class WardrobeHiding : MonoBehaviour
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
-        SetPrompt("E — выйти");
+        SetPrompt("E - exit");
 
         Debug.Log(
             "[WardrobeHiding] Игрок спрятался: " + gameObject.name,

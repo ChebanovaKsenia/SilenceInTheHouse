@@ -5,7 +5,7 @@ using System.Collections;
 public class SceneLoader : MonoBehaviour
 {
     [Header("Настройки")]
-    public string nextSceneName = "GameScene"; // имя следующей сцены
+    public string nextSceneName = "MainLevel"; // имя следующей сцены
     public float minimumLoadTime = 2f; // минимальное время показа загрузки (чтобы игрок успел увидеть анимацию)
 
     private AsyncOperation asyncLoad;

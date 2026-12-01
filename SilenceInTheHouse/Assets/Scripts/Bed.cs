@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using System.Collections;
 
 public class Bed : MonoBehaviour
@@ -10,6 +11,9 @@ public class Bed : MonoBehaviour
 
     [Header("Точка взаимодействия")]
     public Transform interactionPoint;
+
+    [Header("Подсказка взаимодействия")]
+    public TMP_Text interactionPrompt;
 
     [Header("Ссылки")]
     public TeddyBear teddyBear;
@@ -39,63 +43,95 @@ public class Bed : MonoBehaviour
         if (levelCompleteVideo == null)
             Debug.LogError("Bed: не назначен LevelCompleteVideo!");
 
+        // Скрываем только подсказку.
+        if (interactionPrompt != null)
+            interactionPrompt.gameObject.SetActive(false);
+
+        // ВАЖНО:
+        // Этот FadeOverlay должен быть отдельным от IntroFadeOverlay.
         if (fadeOverlay != null)
             fadeOverlay.SetActive(false);
     }
 
     void Update()
     {
-        if (isSleeping)
-            return;
-
-        // Русская А на английской раскладке — физическая клавиша F.
-        if (!Input.GetKeyDown(KeyCode.F))
-            return;
-
-        Debug.Log("Bed: нажата клавиша F.");
-
-        // При любой ошибке ссылок взаимодействие запрещено.
-        if (player == null || interactionPoint == null || teddyBear == null)
+        if (isSleeping || player == null || interactionPoint == null ||
+            teddyBear == null)
         {
-            Debug.LogError(
-                "Bed: взаимодействие невозможно. Проверь ссылки в Inspector."
-            );
+            HidePrompt();
             return;
         }
 
-        // Проверяем полное расстояние: X, Y и Z.
         float distance = Vector3.Distance(
             player.transform.position,
             interactionPoint.position
         );
 
-        Debug.Log(
-            "Bed: расстояние до точки кровати = " +
-            distance.ToString("F2") + " м."
-        );
+        bool hasTeddy = teddyBear.isPickedUp;
 
-        // Нельзя активировать кровать с другого этажа.
+        bool pickupCooldownPassed =
+            Time.time - teddyBear.lastPickupTime >= 1f;
+
+        bool canSleep =
+            distance <= interactionDistance &&
+            hasTeddy &&
+            pickupCooldownPassed;
+
+        // Показываем или скрываем подсказку.
+        if (canSleep)
+        {
+            ShowPrompt();
+        }
+        else
+        {
+            HidePrompt();
+        }
+
+        // Проверяем нажатие клавиши.
+        if (!Input.GetKeyDown(KeyCode.F))
+            return;
+
+        Debug.Log("Bed: нажата клавиша F.");
+
         if (distance > interactionDistance)
         {
             Debug.Log("Bed: слишком далеко от кровати!");
             return;
         }
 
-        // Мишка должна быть подобрана.
-        if (!teddyBear.isPickedUp)
+        if (!hasTeddy)
         {
             Debug.Log("Bed: сначала подберите мишку!");
             return;
         }
 
-        // Не разрешаем мгновенно использовать кровать после подбора.
-        if (Time.time - teddyBear.lastPickupTime < 1f)
+        if (!pickupCooldownPassed)
         {
-            Debug.Log("Bed: подождите и подойдите к кровати.");
+            Debug.Log("Bed: подождите после подбора мишки!");
             return;
         }
 
         SleepWithTeddy();
+    }
+
+    void ShowPrompt()
+    {
+        if (interactionPrompt == null)
+            return;
+
+        interactionPrompt.text = "F - sleep";
+
+        if (!interactionPrompt.gameObject.activeSelf)
+            interactionPrompt.gameObject.SetActive(true);
+    }
+
+    void HidePrompt()
+    {
+        if (interactionPrompt != null &&
+            interactionPrompt.gameObject.activeSelf)
+        {
+            interactionPrompt.gameObject.SetActive(false);
+        }
     }
 
     void SleepWithTeddy()
@@ -104,6 +140,7 @@ public class Bed : MonoBehaviour
             return;
 
         isSleeping = true;
+        HidePrompt();
 
         Debug.Log("Bed: игрок рядом с кроватью и имеет мишку.");
 
@@ -136,6 +173,9 @@ public class Bed : MonoBehaviour
     {
         float duration = 1.5f;
         float elapsed = 0f;
+
+        if (fadeOverlay == null)
+            yield break;
 
         Image fadeImage = fadeOverlay.GetComponent<Image>();
 

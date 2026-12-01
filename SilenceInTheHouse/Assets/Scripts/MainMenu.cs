@@ -205,6 +205,8 @@ public class MainMenu : MonoBehaviour
     private void OnPlayClicked()
     {
         Debug.Log("Нажата кнопка ИГРАТЬ!");
+        PlayerPrefs.SetInt("PlayIntroCutscene", 1);
+        PlayerPrefs.Save();
 
         if (AudioManager.Instance != null)
             AudioManager.Instance.StopMenuMusic();
